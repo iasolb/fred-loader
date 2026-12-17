@@ -20,11 +20,12 @@ Usage:
     catalog = list_scored_columns()         # full catalog grouped by category
 """
 
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass, field
-from typing import Callable, Optional, Any
-
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CONFIGURATION
@@ -90,7 +91,9 @@ class _ScoreSpec:
 _REGISTRY: list[_ScoreSpec] = []
 
 
-def _register(name: str, category: str, requires: set, produces: list, requires_any: set = None):
+def _register(
+    name: str, category: str, requires: set, produces: list, requires_any: set = None
+):
     """Decorator that registers a scoring function."""
 
     def decorator(fn):
@@ -602,7 +605,11 @@ def _fiscal_monetary_conflict(df):
     "expectations_anchoring",
     "continuous",
     requires=set(),
-    requires_any={"UMich_Inflation_Expectations", "Breakeven_Inflation_5Y", "Breakeven_Inflation_10Y"},
+    requires_any={
+        "UMich_Inflation_Expectations",
+        "Breakeven_Inflation_5Y",
+        "Breakeven_Inflation_10Y",
+    },
     produces=["Expect_Anchor_Score", "Expect_Anchor_Signed"],
 )
 def _expectations_anchoring(df):
@@ -667,7 +674,12 @@ def _housing_pressure(df):
     "activity_momentum",
     "continuous",
     requires=set(),
-    requires_any={"Industrial_Production", "Retail_Sales", "Personal_Consumption_Expenditures", "Nonfarm_Payrolls"},
+    requires_any={
+        "Industrial_Production",
+        "Retail_Sales",
+        "Personal_Consumption_Expenditures",
+        "Nonfarm_Payrolls",
+    },
     produces=["Activity_Momentum"],
 )
 def _activity_momentum(df):

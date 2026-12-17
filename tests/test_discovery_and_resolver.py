@@ -16,7 +16,6 @@ import fred_loader
 from fred_loader import ALL_SERIES, CATEGORIES, SUBCATEGORIES
 from fred_loader.utils import Config, available, info, resolve_series, search
 
-
 # ── the discovery surface exists and is reachable from the root ───────────
 
 
@@ -165,9 +164,9 @@ def test_info_reports_the_series_with_its_frequency_and_lineage(capsys):
     out = capsys.readouterr().out
     assert "CPIAUCSL" in out
     assert "Headline_CPI" in out
-    assert "INFLATION" in out          # its category
-    assert "CPI" in out                # its subcategory
-    assert "monthly" in out            # freq code M decoded
+    assert "INFLATION" in out  # its category
+    assert "CPI" in out  # its subcategory
+    assert "monthly" in out  # freq code M decoded
     assert "fred.stlouisfed.org" in out
 
 

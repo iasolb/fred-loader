@@ -1,12 +1,13 @@
-from fredapi import Fred
-import pandas as pd
 import os
-from dotenv import load_dotenv
-from pandas.tseries.frequencies import to_offset
-from pathlib import Path
-from typing import Optional
 import sys
 import time
+from pathlib import Path
+
+import pandas as pd
+from dotenv import load_dotenv
+from fredapi import Fred
+from pandas.tseries.frequencies import to_offset
+
 from .series import ALL_SERIES, CATEGORIES, SUBCATEGORIES
 
 
@@ -128,9 +129,9 @@ def available(category: str | None = None) -> None:
 
     Call with no arguments for the categories, then pass one to drill in::
 
-        available()             # every category
+        available()  # every category
         available("INFLATION")  # series inside a category
-        available("CPI")        # series inside a subcategory
+        available("CPI")  # series inside a subcategory
     """
     if category is None:
         print("Categories  (pass one to available() to drill down)\n")
@@ -197,7 +198,7 @@ def search(keyword: str) -> list[str]:
 def info(series_id: str) -> None:
     """Print everything known about one series::
 
-        info("CPIAUCSL")
+    info("CPIAUCSL")
     """
     key = series_id.upper()
     if key not in ALL_SERIES:
@@ -260,6 +261,7 @@ class Config:
         Build a custom one by merging category dicts from fred_loader::
 
             from fred_loader import INFLATION, LABOR
+
             Config(..., series={**INFLATION, **LABOR})
     """
 
@@ -269,10 +271,10 @@ class Config:
         output_path: Path | str,
         start: str = "1990-01-01",
         resample_rule: str = "W-FRI",
-        mean_freqs: Optional[set] = None,
-        series: Optional[dict] = None,
-        pi_star: Optional[float] = 2.0,
-        u_star: Optional[float] = 4.0,
+        mean_freqs: set | None = None,
+        series: dict | None = None,
+        pi_star: float | None = 2.0,
+        u_star: float | None = 4.0,
     ):
         self.FILENAME = filename
         self.OUTPUT_PATH = Path(output_path).resolve()

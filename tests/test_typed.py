@@ -29,6 +29,7 @@ def _repo_root() -> pathlib.Path:
     # This test file lives under tests/. The repo root is one level up.
     return pathlib.Path(__file__).resolve().parents[1]
 
+
 def test_classifier_declared_and_pytyped_marker_exists():
     root = _repo_root()
 

@@ -38,26 +38,27 @@ Available categories::
 """
 
 import pandas as pd
-from .utils import Config, _say, load_fred_master
+
 from .macro_scores import score
 
 # Re-export every category so users only need `from fred_loader import ...`
 from .series import (  # noqa: F401
-    INFLATION,
-    OUTPUT,
-    LABOR,
-    RATES,
-    MONEY,
-    HOUSING,
-    CONSUMER,
-    TRADE,
-    FINANCIAL,
-    FISCAL,
-    INEQUALITY,
-    SEP,
     ALL_SERIES,
     CATEGORIES,
+    CONSUMER,
+    FINANCIAL,
+    FISCAL,
+    HOUSING,
+    INEQUALITY,
+    INFLATION,
+    LABOR,
+    MONEY,
+    OUTPUT,
+    RATES,
+    SEP,
+    TRADE,
 )
+from .utils import Config, _say, load_fred_master
 
 
 def pull_fred(config: Config, apply_scores: bool = False) -> pd.DataFrame | None:
@@ -92,6 +93,7 @@ def pull_fred(config: Config, apply_scores: bool = False) -> pd.DataFrame | None
         merging category dicts::
 
             from fred_loader import INFLATION, LABOR, RATES
+
             series = {**INFLATION, **LABOR, **RATES}
 
         When ``None`` (default), the full built-in catalog is used.

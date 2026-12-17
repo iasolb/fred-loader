@@ -9,6 +9,7 @@ pytest re-installs its own capture stream after fixture setup.
 
 Offline: the client is faked by patching ``fred_loader.utils.Fred``.
 """
+
 from __future__ import annotations
 
 import io
@@ -65,9 +66,11 @@ def test_a_pull_with_a_failure_prints_cleanly_to_cp1252(tmp_path):
         series={"GOOD_ID": ("Good Series", "M"), "BAD_ID": ("Bad Series", "M")},
     )
 
-    with patch("fred_loader.utils.Fred", return_value=mock_fred), \
-         patch("fred_loader.utils.time.sleep"), \
-         cp1252_stdout() as out:
+    with (
+        patch("fred_loader.utils.Fred", return_value=mock_fred),
+        patch("fred_loader.utils.time.sleep"),
+        cp1252_stdout() as out,
+    ):
         df = pull_fred(cfg, apply_scores=False)
 
     assert list(df.columns) == ["Good Series"]

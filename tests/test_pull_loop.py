@@ -3,17 +3,17 @@
 All network calls are intercepted by patching ``fred_loader.utils.Fred``.
 No real API key, no .env reads, no network traffic.
 """
+
 from __future__ import annotations
+
+from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
-from pathlib import Path
-from unittest.mock import MagicMock, patch, call
 
-from fred_loader.utils import Config, load_fred_master
 from fred_loader.load import pull_fred
 from fred_loader.series import ALL_SERIES
-
+from fred_loader.utils import Config, load_fred_master
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -89,6 +89,7 @@ def _no_rate_limit_sleep():
 # Test 1: successful pull returns one wide frame with friendly names
 # ---------------------------------------------------------------------------
 
+
 def test_successful_pull_wide_frame(tmp_path):
     mock_fred = _make_fred_mock(_fake_get_series())
     cfg = _config(tmp_path)
@@ -106,6 +107,7 @@ def test_successful_pull_wide_frame(tmp_path):
 # ---------------------------------------------------------------------------
 # Test 2: daily series are averaged, monthly series take the last value
 # ---------------------------------------------------------------------------
+
 
 def test_mean_vs_last_aggregation(tmp_path):
     cfg = _config(tmp_path, resample_rule="W-FRI")
@@ -140,6 +142,7 @@ def test_mean_vs_last_aggregation(tmp_path):
 # Test 3: mean_freqs is configurable — empty set makes daily use last
 # ---------------------------------------------------------------------------
 
+
 def test_mean_freqs_configurable(tmp_path):
     cfg = _config(tmp_path, mean_freqs=set())
     mock_fred = _make_fred_mock(_fake_get_series())
@@ -163,6 +166,7 @@ def test_mean_freqs_configurable(tmp_path):
 # Test 4: forward fill closes NaN gaps after low-frequency series resample
 # ---------------------------------------------------------------------------
 
+
 def test_forward_fill_closes_gaps(tmp_path):
     cfg = _config(tmp_path)
     mock_fred = _make_fred_mock(_fake_get_series())
@@ -184,6 +188,7 @@ def test_forward_fill_closes_gaps(tmp_path):
 # ---------------------------------------------------------------------------
 # Test 5: one failing series does not abort the rest
 # ---------------------------------------------------------------------------
+
 
 def test_failing_series_does_not_abort(tmp_path, capsys):
     def _get(series_id, observation_start=None):
@@ -212,25 +217,28 @@ def test_failing_series_does_not_abort(tmp_path, capsys):
 # Test 6: rate-limit delay is honoured — one sleep per series
 # ---------------------------------------------------------------------------
 
+
 def test_rate_limit_delay_per_series(tmp_path):
     mock_fred = _make_fred_mock(_fake_get_series())
     cfg = _config(tmp_path)
 
-    with patch("fred_loader.utils.Fred", return_value=mock_fred), \
-         patch("fred_loader.utils.time.sleep") as mock_sleep:
+    with (
+        patch("fred_loader.utils.Fred", return_value=mock_fred),
+        patch("fred_loader.utils.time.sleep") as mock_sleep,
+    ):
         load_fred_master(cfg)
 
     assert mock_fred.get_series.called
     n_series = len(SMALL_CATALOG)
     assert mock_sleep.call_count == n_series, (
-        f"Expected {n_series} sleep calls (one per series), "
-        f"got {mock_sleep.call_count}"
+        f"Expected {n_series} sleep calls (one per series), got {mock_sleep.call_count}"
     )
 
 
 # ---------------------------------------------------------------------------
 # Test 7: start is passed through to the client as observation_start
 # ---------------------------------------------------------------------------
+
 
 def test_start_passed_to_client(tmp_path):
     start_date = "2015-06-01"
@@ -248,14 +256,17 @@ def test_start_passed_to_client(tmp_path):
 
     assert mock_fred.get_series.called
     for c in mock_fred.get_series.call_args_list:
-        assert c.kwargs.get("observation_start") == start_date or (
-            len(c.args) > 1 and c.args[1] == start_date
-        ) or c.kwargs.get("observation_start") == start_date
+        assert (
+            c.kwargs.get("observation_start") == start_date
+            or (len(c.args) > 1 and c.args[1] == start_date)
+            or c.kwargs.get("observation_start") == start_date
+        )
 
 
 # ---------------------------------------------------------------------------
 # Test 8: resample_rule is honoured
 # ---------------------------------------------------------------------------
+
 
 def test_resample_rule_honoured(tmp_path):
     cfg_weekly = _config(tmp_path, resample_rule="W-FRI")
@@ -280,9 +291,16 @@ def test_resample_rule_honoured(tmp_path):
 # Test 8b: the summary line names the period the rule actually produced
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "rule, word",
-    [("W-FRI", "weeks"), ("ME", "months"), ("QE", "quarters"), ("YE", "years"), ("2W", "rows")],
+    [
+        ("W-FRI", "weeks"),
+        ("ME", "months"),
+        ("QE", "quarters"),
+        ("YE", "years"),
+        ("2W", "rows"),
+    ],
 )
 def test_summary_line_names_the_real_period(tmp_path, capsys, rule, word):
     """It said "weeks" whatever the rule: a monthly pull printed "56 weeks"
@@ -293,13 +311,16 @@ def test_summary_line_names_the_real_period(tmp_path, capsys, rule, word):
     with patch("fred_loader.utils.Fred", return_value=mock_fred):
         df = load_fred_master(cfg)
 
-    summary = [ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("Loaded ")]
+    summary = [
+        ln for ln in capsys.readouterr().out.splitlines() if ln.startswith("Loaded ")
+    ]
     assert summary == [f"Loaded 2 series  |  {len(df)} {word}  |  2 columns"]
 
 
 # ---------------------------------------------------------------------------
 # Test 9: pull_fred end-to-end — writes CSV, returns frame; apply_scores paths
 # ---------------------------------------------------------------------------
+
 
 def test_pull_fred_end_to_end(tmp_path):
     mock_fred = _make_fred_mock(_fake_get_series())
@@ -343,13 +364,16 @@ def test_pull_fred_apply_scores_false_skips_scoring(tmp_path):
 # Test 10: default catalog is the whole catalog
 # ---------------------------------------------------------------------------
 
+
 def test_default_catalog_uses_all_series(tmp_path):
     """Config with no series= must pull every entry in ALL_SERIES."""
 
     def _tiny_series(series_id, observation_start=None):
         return pd.Series(
             [1.0, 2.0],
-            index=pd.DatetimeIndex(pd.date_range("2020-01-01", periods=2, freq="W-FRI")),
+            index=pd.DatetimeIndex(
+                pd.date_range("2020-01-01", periods=2, freq="W-FRI")
+            ),
         )
 
     mock_fred = MagicMock()
@@ -365,7 +389,7 @@ def test_default_catalog_uses_all_series(tmp_path):
     assert cfg.SERIES is ALL_SERIES, "Config with series=None must use ALL_SERIES"
 
     with patch("fred_loader.utils.Fred", return_value=mock_fred):
-        df = load_fred_master(cfg)
+        df = load_fred_master(cfg)  # noqa: F841
 
     assert mock_fred.get_series.called
     expected_calls = len(ALL_SERIES)
