@@ -149,7 +149,11 @@ def test_the_dry_run_promise_is_exact_for_conditional_scores():
     result = available_scores(df)
 
     conditional_scores = {"expectations_anchoring", "activity_momentum"}
-    conditional_cols = {"Expect_Anchor_Score", "Expect_Anchor_Signed", "Activity_Momentum"}
+    conditional_cols = {
+        "Expect_Anchor_Score",
+        "Expect_Anchor_Signed",
+        "Activity_Momentum",
+    }
 
     assert not (conditional_scores & set(result["resolved"]))
     assert conditional_scores <= set(result["skipped"])
@@ -300,7 +304,7 @@ def test_debt_to_gdp_converts_units_before_dividing():
     out = score(
         frame(
             Federal_Debt_Total=np.full(N, 35_000_000.0),  # millions
-            Nominal_GDP=np.full(N, 27_000.0),             # billions
+            Nominal_GDP=np.full(N, 27_000.0),  # billions
         )
     )
     assert out["Debt_to_GDP"].dropna().iloc[0] == pytest.approx(129.6, abs=0.1)
@@ -334,8 +338,8 @@ def test_the_sahm_rule_triggers_after_a_sharp_rise_then_stands_down():
     out = score(frame(Unemployment_Rate=ue))
     triggered = out["Flag_Sahm_Triggered"]
 
-    assert triggered.max() == 1                       # it fires
-    assert triggered.iloc[125:160].max() == 1         # soon after the step
+    assert triggered.max() == 1  # it fires
+    assert triggered.iloc[125:160].max() == 1  # soon after the step
     # and the flag is exactly the indicator against the documented threshold
     expected = (out["Sahm_Indicator"] >= _SAHM_THRESHOLD).astype(int)
     pd.testing.assert_series_equal(triggered, expected, check_names=False)
@@ -377,7 +381,9 @@ def test_the_taylor_rule_matches_its_stated_formula():
     pi = out["Core_PCE_YoY"]
     u_gap = _U_STAR - out["Unemployment_Rate"]
     expected = r_star + pi + 0.5 * (pi - _PI_STAR) + 0.5 * u_gap
-    pd.testing.assert_series_equal(out["Taylor_Prescribed"], expected, check_names=False)
+    pd.testing.assert_series_equal(
+        out["Taylor_Prescribed"], expected, check_names=False
+    )
 
 
 def test_the_taylor_gap_is_prescribed_minus_actual():
@@ -414,7 +420,9 @@ def test_a_higher_nairu_raises_the_prescribed_rate():
 
 
 def test_mandate_tension_reports_a_regime_label():
-    out = score(frame(Core_PCE=rising(start=100.0, step=0.3), Unemployment_Rate=np.full(N, 4.0)))
+    out = score(
+        frame(Core_PCE=rising(start=100.0, step=0.3), Unemployment_Rate=np.full(N, 4.0))
+    )
     assert "Mandate_Regime" in out.columns
     assert out["Mandate_Regime"].notna().any()
 
@@ -440,7 +448,10 @@ def test_jolts_ue_ratio_scales_unemployment_from_percent_to_people():
     expected_unemployed = pd.Series(np.full(N, 8_000.0))
     expected_ratio = pd.Series(np.ones(N))
     pd.testing.assert_series_equal(
-        out["Unemployed_Approx"], expected_unemployed, check_names=False, check_index=False
+        out["Unemployed_Approx"],
+        expected_unemployed,
+        check_names=False,
+        check_index=False,
     )
     pd.testing.assert_series_equal(
         out["JOLTS_UE_Ratio"], expected_ratio, check_names=False, check_index=False
@@ -468,7 +479,10 @@ def test_sep_median_forward_fill_feeds_term_premium_proxy():
         out["SEP_FFR_Med"], expected_med, check_names=False, check_index=False
     )
     pd.testing.assert_series_equal(
-        out["Term_Premium_Proxy"], 4.0 - expected_med, check_names=False, check_index=False
+        out["Term_Premium_Proxy"],
+        4.0 - expected_med,
+        check_names=False,
+        check_index=False,
     )
 
 
@@ -543,7 +557,10 @@ def test_labor_divergence_flags_opposing_moves_in_unemployment_and_jolts_ratio()
     expected_ratio_chg = pd.Series(out["JOLTS_UE_Ratio"]).diff(13)
     expected_ue_chg = pd.Series(out["Unemployment_Rate"]).diff(13)
     pd.testing.assert_series_equal(
-        out["JOLTS_UE_Ratio_chg"], expected_ratio_chg, check_names=False, check_index=False
+        out["JOLTS_UE_Ratio_chg"],
+        expected_ratio_chg,
+        check_names=False,
+        check_index=False,
     )
     pd.testing.assert_series_equal(
         out["UE_chg_13w"], expected_ue_chg, check_names=False, check_index=False
@@ -554,7 +571,10 @@ def test_labor_divergence_flags_opposing_moves_in_unemployment_and_jolts_ratio()
 def test_hy_stress_flag_trips_only_above_five_percent():
     out = score(frame(HY_OAS_Spread=np.array([4.9, 5.0, 5.1])))
     pd.testing.assert_series_equal(
-        out["Flag_HY_Stress"], pd.Series([0, 0, 1]), check_names=False, check_index=False
+        out["Flag_HY_Stress"],
+        pd.Series([0, 0, 1]),
+        check_names=False,
+        check_index=False,
     )
 
 
@@ -660,7 +680,8 @@ def test_housing_pressure_combines_rate_and_price_pressure_against_trailing_mean
     )
     expected_yoy = pd.Series(home_prices).pct_change(52) * 100
     expected_pressure = (
-        pd.Series(mortgage_rates) - pd.Series(mortgage_rates).rolling(260, min_periods=52).mean()
+        pd.Series(mortgage_rates)
+        - pd.Series(mortgage_rates).rolling(260, min_periods=52).mean()
     ) + (expected_yoy - expected_yoy.rolling(260, min_periods=52).mean())
     pd.testing.assert_series_equal(
         out["Home_Price_YoY"], expected_yoy, check_names=False, check_index=False
@@ -681,7 +702,9 @@ def test_activity_momentum_averages_trailing_z_scores_of_available_components():
             156, min_periods=52
         ).std()
 
-    expected = pd.concat([trailing_z(industrial), trailing_z(payrolls)], axis=1).mean(axis=1)
+    expected = pd.concat([trailing_z(industrial), trailing_z(payrolls)], axis=1).mean(
+        axis=1
+    )
     pd.testing.assert_series_equal(
         out["Activity_Momentum"], expected, check_names=False, check_index=False
     )
